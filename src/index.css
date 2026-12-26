@@ -119,6 +119,26 @@ a.card-main::after { content: ''; position: absolute; inset: 0; border-radius: 1
 .speed-label { font-size: 12px; color: var(--muted); }
 .transport { display: flex; align-items: center; gap: 4px; }
 
+/* A word of the user's own text that can be said in another way */
+.swap { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; border-bottom: 2px dotted var(--muted); }
+.swap:hover { border-bottom-color: var(--variant); }
+
+/* The user's own text */
+.theme-head h1:focus { outline: none; }
+.own-form { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
+.own-form textarea { width: 100%; min-height: 220px; padding: 12px 14px; resize: vertical; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); color: var(--text); font-family: var(--text-font); font-size: calc(24px * var(--fit)); line-height: 1.5; }
+.own-form textarea::placeholder { color: var(--muted); opacity: 1; }
+.own-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.own-edit { align-self: flex-start; min-height: 40px; padding: 0 14px; }
+.own .lines { max-height: 70vh; overflow-y: auto; }
+.own .lines button { flex: none; }
+.google-key { margin-top: 14px; }
+.own-form .google-key { margin-top: 0; max-width: 480px; }
+.google-key label { display: block; margin-bottom: 6px; font-size: 14px; }
+.google-key-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.google-key-row p { margin: 0; }
+.google-key input { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-size: 14px; }
+
 /* Which word? */
 .quiz { display: flex; flex-direction: column; gap: 20px; padding: 24px 28px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
 .quiz-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); }

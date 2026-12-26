@@ -1,11 +1,9 @@
-import { useMemo } from 'react'
-import { itemsOf, type Item, type PracticeTab } from '../content/lines.ts'
-import type { Theme } from '../content/types.ts'
+import type { Item } from '../content/lines.ts'
 import { MODES, type Mode, type Settings } from '../settings.ts'
 import { formatKey, withKey } from '../shortcuts.ts'
-import { turnSeconds, usePractice, type Phase } from '../usePractice.ts'
+import { turnSeconds, usePractice, type Phase, type Source } from '../usePractice.ts'
 import { useShortcuts } from '../useShortcuts.ts'
-import { getClip, voiceName, wordAt } from '../voices.ts'
+import { voiceName, wordAt } from '../voices.ts'
 import { Marked, MarkedIpa } from './Marked.tsx'
 import { Segmented } from './Segmented.tsx'
 import { SpeedSlider } from './SpeedSlider.tsx'
@@ -13,12 +11,18 @@ import { Track } from './Track.tsx'
 import { NextIcon, PlayIcon, PreviousIcon, StopIcon } from './icons.tsx'
 
 interface Props {
-  theme: Theme
-  tab: PracticeTab
+  /** What the lines belong to, for the name of their list */
+  name: string
+  items: readonly Item[]
+  source: Source
+  /** The lines are pairs of words */
+  pairs?: boolean
   settings: Settings
   /** Off while a dialog is open, so its keys don't also act here */
   keysOn: boolean
   onChange: (change: Partial<Settings>) => void
+  /** Say a word of a line in its next way */
+  onSwap?: (line: number, word: number) => void
 }
 
 const textOf = (item: Item, separator: string): string =>
@@ -32,13 +36,12 @@ const STATUS: Record<Exclude<Phase, 'idle'>, string> = {
   backYou: 'Playing your recording',
 }
 
-/** Practise the lines of one tab: hear a line, say it, and compare if recording is on. */
-export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
-  const items = useMemo(() => itemsOf(theme, tab), [theme, tab])
-  const practice = usePractice(items, settings)
+/** Practise a list of lines: hear a line, say it, and compare if recording is on. */
+export function Practice({ name, items, source, pairs = false, settings, keysOn, onChange, onSwap }: Props) {
+  const practice = usePractice(items, source, settings)
   const { index, phase, seconds, take, sound } = practice
   const item = items[index]
-  const clip = getClip(settings.voice, item.clip)
+  const clip = source.clip(settings.voice, item.clip, sound)
   const idle = phase === 'idle'
   const voiceSpeaks = phase === 'voice' || phase === 'along' || phase === 'backVoice'
   const youSpeak = phase === 'you' || phase === 'along'
@@ -46,6 +49,10 @@ export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
   const setMode = (mode: Mode) => {
     practice.dropTake()
     onChange({ mode })
+  }
+  const swap = (word: number) => {
+    practice.dropTake()
+    onSwap?.(index, word)
   }
   const keys = useShortcuts(
     { ...settings.shortcuts, enabled: settings.shortcuts.enabled && keysOn },
@@ -76,7 +83,7 @@ export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
 
   return (
     <div className="work">
-      <nav className="lines" aria-label="Lines in this theme">
+      <nav className="lines" aria-label={`Lines in ${name}`}>
         {items.map((line, i) => (
           <button
             key={line.clip}
@@ -85,7 +92,7 @@ export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
             title={i === index ? 'Press again to play' : undefined}
             onClick={() => (i === index ? practice.toggle() : practice.goTo(i))}
           >
-            {textOf(line, tab === 'pairs' ? ' · ' : ' ')}
+            {textOf(line, pairs ? ' · ' : ' ')}
           </button>
         ))}
       </nav>
@@ -95,12 +102,19 @@ export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
           <p className="stage-position">{index + 1} of {items.length} · {voiceName(settings.voice)}</p>
           <p className="stage-english">
             {item.english.map((word, i) => (
-              <span key={i} className={tab === 'pairs' && i === spoken ? 'is-spoken' : undefined}><Marked segments={word} /></span>
+              <span key={i} className={pairs && i === spoken ? 'is-spoken' : undefined}><Marked segments={word} /></span>
             ))}
           </p>
           {settings.showIpa && (
             <p className="stage-ipa">
-              {item.ipa.map((word, i) => <MarkedIpa key={i} segments={word} spoken={i === spoken} />)}
+              {item.ipa.map((word, i) => {
+                if (!word.length) return <span key={i} className={`slash${i === spoken ? ' is-spoken' : ''}`}>{item.english[i].map((s) => s.text)}</span>
+                const ipa = <MarkedIpa key={i} segments={word} spoken={i === spoken} />
+                if (!onSwap || !item.swaps?.[i]) return ipa
+                return (
+                  <button key={i} type="button" className="swap" title="Say it another way" onClick={() => swap(i)}>{ipa}</button>
+                )
+              })}
             </p>
           )}
         </div>

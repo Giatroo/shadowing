@@ -11,6 +11,8 @@ accounts. Live at <https://giatroo.github.io/shadowing/>.
 - "Which word?": hear one word of a pair and pick it.
 - Optional recording, off by default. The take is played right after the voice.
   It stays in the page's memory and is gone when you move on.
+- Your own text: paste any English, see its IPA and practise it line by line.
+  Needs your own Google key, because Google records each line as you go.
 - Settings, colour themes, fonts and keyboard shortcuts as in
   [To Phonetics](https://github.com/Giatroo/to-phonetics).
 
@@ -37,6 +39,18 @@ IPA is in the traditional (Gimson) British notation: /e/, /eə/, /r/, /əʊ/.
 
 The recordings in `public/audio` were made once with Google Cloud Text-to-Speech,
 voices Erinome and Algenib (Chirp 3 HD), from the IPA on the page.
+
+## Your own text
+
+`src/core` is copied unchanged from
+[To Phonetics](https://github.com/Giatroo/to-phonetics), which turns text into
+IPA; make changes there first and copy them over. The dictionary is loaded from
+the live To Phonetics site, so corrections there count here at once. Words it
+lacks are guessed by eSpeak NG, in the browser.
+
+The Google key is saved in the browser only, in the same place as the one for
+To Phonetics: both sites share an address, so saving or removing it in one does
+the same in the other.
 
 ## Licence
 

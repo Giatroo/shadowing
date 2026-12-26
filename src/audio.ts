@@ -25,7 +25,10 @@ export function toBars(samples: Float32Array, count = BARS): number[] {
   return top > 0 ? bars.map((b) => b / top) : bars
 }
 
-async function toSound(blob: Blob): Promise<Sound> {
+/** Why a sound could not be had, in words for the user. */
+export class SoundError extends Error {}
+
+export async function toSound(blob: Blob): Promise<Sound> {
   // An offline context decodes without a tap, which a normal one may wait for.
   const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer())
   return { url: URL.createObjectURL(blob), seconds: decoded.duration, bars: toBars(decoded.getChannelData(0)) }
@@ -49,6 +52,16 @@ export function loadRecording(voice: string, clip: string): Promise<Sound> {
 }
 
 let element: HTMLAudioElement | undefined
+
+// A twentieth of a second of silence.
+const SILENCE = `data:audio/wav;base64,${btoa('RIFF\xb4\x01\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x90\x01\0\0' + '\x80'.repeat(400))}`
+
+/** Call during a tap, when the sound to play is still to come: the element may then play it later. */
+export function unlockSound(): void {
+  const audio = (element ??= new Audio())
+  audio.src = SILENCE
+  audio.play().catch(() => {})
+}
 
 export function setPlaybackRate(rate: number): void {
   if (!element) return

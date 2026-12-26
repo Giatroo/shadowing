@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { canRecord } from './audio.ts'
 import { DrawerTransition } from './components/DrawerTransition.tsx'
 import { Home } from './components/Home.tsx'
+import { OwnText } from './components/OwnText.tsx'
 import { SettingsDrawer } from './components/SettingsDrawer.tsx'
 import { ShortcutHelp } from './components/ShortcutHelp.tsx'
 import { ThemePage } from './components/ThemePage.tsx'
@@ -28,11 +29,13 @@ export default function App() {
 
   useEffect(() => applyTheme(settings.theme), [settings.theme])
   useEffect(() => applyFonts(settings.fonts), [settings.fonts])
-  const themeId = route?.theme
+  const own = route === 'own'
+  const themeId = own ? undefined : route?.theme
   useEffect(() => {
-    document.title = themeId ? `${getTheme(themeId)?.name} · Shadowing` : 'Shadowing'
+    const name = own ? 'Your own text' : themeId && getTheme(themeId)?.name
+    document.title = name ? `${name} · Shadowing` : 'Shadowing'
     window.scrollTo(0, 0)
-  }, [themeId])
+  }, [themeId, own])
 
   const showHelp = () => {
     setSettingsOpen(false)
@@ -83,7 +86,9 @@ export default function App() {
         </button>
       </header>
 
-      {route ? (
+      {route === 'own' ? (
+        <OwnText settings={settings} keysOn={!settingsOpen && !helpOpen} onChange={update} />
+      ) : route ? (
         <ThemePage
           id={route.theme}
           tab={route.tab}

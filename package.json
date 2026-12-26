@@ -23,6 +23,8 @@
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@fontsource/charis-sil": "^5.3.1",
     "@fontsource/doulos-sil": "^5.2.1",
+    "compromise": "^14.22.0",
+    "espeak-ng": "^1.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

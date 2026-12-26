@@ -9,7 +9,7 @@ export const Marked = ({ segments }: { segments: readonly Segment[] }) =>
 /** An IPA word between slashes, with its punctuation after them. */
 export function MarkedIpa({ segments, spoken }: { segments: readonly Segment[]; spoken?: boolean }) {
   const last = segments[segments.length - 1]
-  const [, body, end] = /^(.*?)([.,?!]*)$/.exec(last.text)!
+  const [, body, end] = /^(.*?)([.,?!;:…]*)$/.exec(last.text)!
   return (
     <span className={spoken ? 'is-spoken' : undefined}>
       <span className="slash">/</span>
