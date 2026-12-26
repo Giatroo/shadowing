@@ -18,7 +18,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-VOICES = {"erinome": "en-GB-Chirp3-HD-Erinome", "iapetus": "en-GB-Chirp3-HD-Iapetus"}
+VOICES = {"erinome": "en-GB-Chirp3-HD-Erinome", "algenib": "en-GB-Chirp3-HD-Algenib"}
 URL = "https://texttospeech.googleapis.com/v1/text:synthesize"
 WORD = re.compile(r"[A-Za-z']+")
 

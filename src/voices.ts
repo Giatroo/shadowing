@@ -1,10 +1,10 @@
 import CLIPS from './content/clips.json' with { type: 'json' }
 
-export type VoiceId = 'erinome' | 'iapetus'
+export type VoiceId = 'erinome' | 'algenib'
 
 export const VOICES: readonly { id: VoiceId; name: string }[] = [
   { id: 'erinome', name: 'Erinome' },
-  { id: 'iapetus', name: 'Iapetus' },
+  { id: 'algenib', name: 'Algenib' },
 ]
 
 interface Clip {

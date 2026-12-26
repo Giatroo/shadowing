@@ -128,8 +128,8 @@ test('the voice is always the one picked', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear())
   await page.goto('/#/pool-pull/pairs')
   await page.getByRole('button', { name: 'Settings' }).click()
-  const request = page.waitForRequest(/iapetus\/pair-.*\.mp3/)
-  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Iapetus' }).click()
+  const request = page.waitForRequest(/algenib\/pair-.*\.mp3/)
+  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Algenib' }).click()
   await page.getByRole('button', { name: 'Close settings', exact: true }).click()
   await request
   const other: string[] = []
@@ -140,7 +140,7 @@ test('the voice is always the one picked', async ({ page }) => {
 
 test('someone who had picked one of the first voices gets the one that replaced it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('shadowing:settings', JSON.stringify({ voice: 'fable' })))
-  const request = page.waitForRequest(/iapetus\/.*\.mp3/)
+  const request = page.waitForRequest(/algenib\/.*\.mp3/)
   await page.goto('/#/pool-pull/pairs')
   await request
 })
@@ -164,7 +164,7 @@ test('settings change the page, are remembered, and can be reset', async ({ page
   await open(page, 'long-ah/sentences')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('switch', { name: 'Show IPA' }).click()
-  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Iapetus' }).click()
+  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Algenib' }).click()
   await page.getByRole('spinbutton', { name: 'English text size' }).fill('50')
   await page.getByRole('button', { name: 'Close settings', exact: true }).click()
   await page.reload()

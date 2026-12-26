@@ -72,7 +72,7 @@ describe('recordings', () => {
   it('has a file in both voices, and a start time for every word', () => {
     const clips = CLIPS as Record<string, Record<string, { seconds: number; words: number[] }>>
     for (const { clip, ipa } of recordings()) {
-      for (const voice of ['erinome', 'iapetus']) {
+      for (const voice of ['erinome', 'algenib']) {
         expect(existsSync(new URL(`../public/audio/${voice}/${clip}.mp3`, import.meta.url)), `${voice}/${clip}`).toBe(true)
         const { words, seconds } = clips[clip][voice]
         expect(words, clip).toHaveLength(ipa.split(' ').length)

@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
 const STORAGE_KEY = 'shadowing:settings'
 
 /** The first voices, and the ones that took their place */
-const VOICE_BEFORE: Record<string, VoiceId> = { emma: 'erinome', fable: 'iapetus' }
+const VOICE_BEFORE: Record<string, VoiceId> = { emma: 'erinome', fable: 'algenib' }
 
 const strings = (value: unknown, fallback: string[]): string[] =>
   Array.isArray(value) ? value.filter((v) => typeof v === 'string') : fallback
