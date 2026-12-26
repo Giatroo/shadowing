@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { closeMicrophone, loadRecording, openMicrophone, play, record, setPlaybackRate, wait, type Sound } from './audio.ts'
 import type { Item } from './content/lines.ts'
 import type { Settings } from './settings.ts'
-import { pickVoice } from './voices.ts'
 
 /**
  * What is happening: the voice speaks, it is the user's turn, both speak, or
@@ -29,7 +28,7 @@ export function usePractice(items: readonly Item[], settings: Settings) {
     setPlaybackRate(settings.rate)
   })
 
-  const voice = pickVoice(settings.voice, [items[index].clip])
+  const { voice } = settings
   const [sound, setSound] = useState<{ clip: string; sound: Sound } | null>(null)
   useEffect(() => {
     let current = true
@@ -75,7 +74,7 @@ export function usePractice(items: readonly Item[], settings: Settings) {
   }
 
   const sayVoice = async (name: Phase, clip: string, signal: AbortSignal) => {
-    const loaded = await loadRecording(pickVoice(latest.current.voice, [clip]), clip)
+    const loaded = await loadRecording(latest.current.voice, clip)
     signal.throwIfAborted()
     setSeconds(0)
     setPhase(name)
@@ -97,7 +96,7 @@ export function usePractice(items: readonly Item[], settings: Settings) {
         if (microphone) await wait(0.4, signal)
         return
       }
-      const { seconds } = await loadRecording(pickVoice(latest.current.voice, [clip]), clip)
+      const { seconds } = await loadRecording(latest.current.voice, clip)
       setSeconds(0)
       setPhase('you')
       await wait(turnSeconds(seconds, latest.current.rate), signal, setSeconds)
@@ -153,7 +152,6 @@ export function usePractice(items: readonly Item[], settings: Settings) {
     round,
     take,
     problem,
-    voice,
     /** The current line's recording, once it has loaded */
     sound: sound?.clip === items[index].clip ? sound.sound : null,
     stop,

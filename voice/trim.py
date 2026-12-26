@@ -9,7 +9,9 @@ def trim_tail(a, sr=24000):
     hz = np.fft.rfftfreq(w, 1 / sr)
     lo = s[:, (hz > 80) & (hz < 3000)].sum(1)
     hi = s[:, hz > 4000].sum(1)
-    i = np.where((lo > lo.max() * 10**-2.6) & (hi < lo * 0.03))[0][-1]
+    loud = lo > lo.max() * 10**-2.6
+    clear = loud & (hi < lo * 0.03)
+    i = np.where(clear if clear.any() else loud)[0][-1]  # some takes are breathy all through
     bad = 0
     while i < n - 1 and lo[i] > lo.max() * 10**-4:
         bad = bad + 1 if hi[i] > lo[i] * 0.05 else 0

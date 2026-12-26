@@ -64,14 +64,16 @@ button:disabled { cursor: default; opacity: 0.45; }
 .home h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
 .home-group { display: flex; flex-direction: column; gap: 10px; }
 .cards { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.card { display: flex; align-items: center; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
+.card { position: relative; display: flex; align-items: center; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
 .card-main { flex: 1; min-width: 0; min-height: 72px; padding: 10px 4px 10px 16px; display: flex; flex-direction: column; justify-content: center; gap: 1px; border-radius: 11px; color: inherit; text-decoration: none; }
-a.card-main:hover { background: color-mix(in srgb, var(--rule) 45%, transparent); }
+/* The link covers the whole card, so all of it lights up and can be pressed; the star lies on top. */
+a.card-main::after { content: ''; position: absolute; inset: 0; border-radius: 11px; }
+.card:not(.is-soon):hover { background: color-mix(in srgb, var(--rule) 45%, var(--panel)); }
 .card-title { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .card-name { font-size: 15px; font-weight: 600; }
 .card-ipa { font-family: var(--ipa-font); font-size: 17px; color: var(--variant-text); white-space: nowrap; }
 .card-examples { font-family: var(--text-font); font-size: 15px; color: var(--muted); }
-.card-pin { margin: 0 8px; }
+.card-pin { position: relative; margin: 0 8px; }
 .card-pin[aria-pressed='true'] { color: var(--variant); }
 .card.is-soon { border-style: dashed; background: transparent; }
 .card.is-soon :is(.card-name, .card-ipa) { color: var(--muted); }

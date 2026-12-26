@@ -56,8 +56,7 @@ export function itemsOf(theme: Theme, tab: PracticeTab): Item[] {
   return tab === 'pairs' ? (theme.pairs ?? []).map(pairItem) : (theme[tab] ?? []).map(lineItem)
 }
 
-/** A quiz word is heard inside "Say …": a voice says single words less clearly. */
-export const quizClip = (word: Line): string => `say-${clipId(word[0])}`
+export const wordClip = (word: Line): string => `word-${clipId(word[0])}`
 
 export const TAB_NAMES: Record<Tab, string> = {
   pairs: 'Words',
@@ -72,21 +71,30 @@ export function tabsOf(theme: Theme): Tab[] {
   return theme.pairs?.length ? [...tabs, 'quiz'] : tabs
 }
 
-/** What the voice has to record: every line, every pair and every quiz word. */
-export function recordings(): { clip: string; text: string; ipa: string }[] {
-  const all = new Map<string, { clip: string; text: string; ipa: string }>()
-  const add = (clip: string, text: string, ipa: string) => {
-    const known = all.get(clip)
-    if (known && known.ipa !== ipa) throw new Error(`Two lines share the recording ${clip}: /${known.ipa}/ and /${ipa}/`)
-    all.set(clip, { clip, text, ipa })
+export interface Recording {
+  clip: string
+  text: string
+  ipa: string
+  /** A pair is joined from the recordings of its two words. */
+  parts?: string[]
+}
+
+/** What the voice has to record: every line, every word of a pair, and the pairs. */
+export function recordings(): Recording[] {
+  const all = new Map<string, Recording>()
+  const add = (recording: Recording) => {
+    const known = all.get(recording.clip)
+    if (known && known.ipa !== recording.ipa) throw new Error(`Two lines share the recording ${known.clip}: /${known.ipa}/ and /${recording.ipa}/`)
+    all.set(recording.clip, recording)
   }
   for (const theme of THEMES) {
     for (const tab of ['phrases', 'sentences', 'twisters'] as const) {
-      for (const [english, ipa] of theme[tab] ?? []) add(clipId(english), plain(english), plain(ipa))
+      for (const [english, ipa] of theme[tab] ?? []) add({ clip: clipId(english), text: plain(english), ipa: plain(ipa) })
     }
-    for (const [a, b] of theme.pairs ?? []) {
-      add(pairItem([a, b]).clip, `${a[0]}, ${b[0]}.`, `${a[1]}, ${b[1]}.`)
-      for (const word of [a, b]) add(quizClip(word), `Say ${word[0]}.`, `seɪ ${word[1]}.`)
+    for (const pair of theme.pairs ?? []) {
+      for (const word of pair) add({ clip: wordClip(word), text: `${word[0]}.`, ipa: `${word[1]}.` })
+      const [a, b] = pair
+      add({ clip: pairItem(pair).clip, text: `${a[0]}, ${b[0]}.`, ipa: `${a[1]}, ${b[1]}.`, parts: pair.map(wordClip) })
     }
   }
   return [...all.values()]

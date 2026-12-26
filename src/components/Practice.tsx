@@ -38,7 +38,7 @@ export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
   const practice = usePractice(items, settings)
   const { index, phase, seconds, take, sound } = practice
   const item = items[index]
-  const clip = getClip(practice.voice, item.clip)
+  const clip = getClip(settings.voice, item.clip)
   const idle = phase === 'idle'
   const voiceSpeaks = phase === 'voice' || phase === 'along' || phase === 'backVoice'
   const youSpeak = phase === 'you' || phase === 'along'
@@ -92,7 +92,7 @@ export function Practice({ theme, tab, settings, keysOn, onChange }: Props) {
 
       <section className="stage" aria-label="Practice">
         <div className="stage-text">
-          <p className="stage-position">{index + 1} of {items.length} · {voiceName(practice.voice)}</p>
+          <p className="stage-position">{index + 1} of {items.length} · {voiceName(settings.voice)}</p>
           <p className="stage-english">
             {item.english.map((word, i) => (
               <span key={i} className={tab === 'pairs' && i === spoken ? 'is-spoken' : undefined}><Marked segments={word} /></span>

@@ -57,9 +57,9 @@ NUMBERS = {
 def heard(p, text, target=None):
     """How far the recognised text is from the phonemes p: 0 is the same, .1 about one sound in ten."""
     text = re.sub(r"\d+", lambda m: NUMBERS.get(m[0], m[0]), text)
-    ws = re.findall(r"[a-z0-9']+", text.lower())
+    ws = re.findall(r"[a-z0-9]+(?:'[a-z]+)*", text.lower())
     t = [ph(w) for w in ws]
-    if target and ws == re.findall(r"[a-z0-9']+", target.lower().replace("’", "'").replace("-", " ")):
+    if target and ws == re.findall(r"[a-z0-9]+(?:'[a-z]+)*", target.lower().replace("’", "'").replace("-", " ")):
         return 0
     if None in t:
         if re.sub(r"\W", "", text.lower()) == re.sub(r"\W", "", (target or "").lower()):
@@ -120,3 +120,17 @@ def faults(a, al, p, fem):
             if f3 < 0.86 * ref:
                 out.append(f"extra r at {i} ({f3 / ref:.2f})")
     return out
+
+
+def stray_start(clip, p, step=240):
+    """Is there a short sound, then quiet, before the first loud vowel or consonant?"""
+    sounds = p.lstrip("ˈˌ")
+    if sounds[0] == "s" and sounds[1:].lstrip("ˈˌ")[:1] in tuple("ptkbdɡ"):
+        return []  # the quiet of a real stop, as in "still"
+    level = np.array([10 * np.log10((clip[i : i + step] ** 2).mean() + 1e-9) for i in range(0, len(clip) - step, step)])
+    level -= level.max()
+    start = level[: int(np.argmax(level > -9))]
+    sound = np.flatnonzero(start > -20)
+    if len(sound) and (start[sound[0] :] < -30).sum() >= 2:
+        return ["stray sound before the start"]
+    return []
