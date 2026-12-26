@@ -93,7 +93,10 @@ def starts(ruler, voice, ipa, clip):
     a, a0 = speech(sound, ipa)
     b, b0 = speech(clip, ipa)
     found = [t + b0 / RATE for t in carry([max(0, t - a0 / RATE) for t in times], a, b)]
-    return [round(t, 2) for t in np.maximum.accumulate(found)]
+    out = []
+    for t in found:
+        out.append(round(max(t, out[-1] + 0.06) if out else t, 2))  # every word is lit long enough to be seen
+    return out
 
 
 #: Sounds so weak that they can pass for breath
