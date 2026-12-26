@@ -7,7 +7,8 @@ export interface Question {
   swapped: boolean
 }
 
-function shuffle<T>(list: T[], random: () => number): T[] {
+/** Puts the list in a random order, in place. */
+export function shuffle<T>(list: T[], random: () => number = Math.random): T[] {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
     ;[list[i], list[j]] = [list[j], list[i]]
