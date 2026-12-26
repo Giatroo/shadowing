@@ -212,7 +212,7 @@ test('Back returns to the last page, and unknown addresses to the home page', as
   await expect(page.getByRole('button', { name: 'Phrases' })).toHaveAttribute('aria-pressed', 'true')
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Pick a sound to practise' })).toBeVisible()
-  await page.goto('/#/schwa/sentences')
+  await page.goto('/#/nonsense/sentences')
   await expect(page.getByRole('heading', { name: 'Pick a sound to practise' })).toBeVisible()
 })
 
