@@ -112,9 +112,9 @@ test('which word: a round asks for both words of every pair', async ({ page }) =
     const word = await request
     said.push(word)
     await expect(page.getByText(`${n} of 10`, { exact: true })).toBeVisible()
-    // "who'd" is word-whod
+    // Clips are named in plain small letters: "who'd" is word-whod, "Luke" is word-luke
     const names = await page.locator('.quiz-word').allTextContents()
-    await page.locator('.quiz-words button').nth(names.findIndex((name) => name.replace(/\W/g, '') === word)).click()
+    await page.locator('.quiz-words button').nth(names.findIndex((name) => name.toLowerCase().replace(/\W/g, '') === word)).click()
     await expect(page.getByText(`${n} right out of ${n}`)).toBeVisible()
     if (n < 10) request = heard()
     await page.getByRole('button', { name: n === 10 ? 'New round' : 'Next', exact: true }).click()
