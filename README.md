@@ -9,6 +9,8 @@ accounts. Live at <https://giatroo.github.io/shadowing/>.
   letters and symbols to notice in colour.
 - Repeat after the voice or speak along with it, at 0.5× to 1.25×.
 - "Which word?": hear one word of a pair and pick it.
+- "Dictation": hear a line without seeing it, type it, then see which words you
+  missed and the IPA. Words that sound the same ("night", "knight") both count.
 - Optional recording, off by default. The take is played right after the voice.
   It stays in the page's memory and is gone when you move on.
 - Your own text: paste any English, see its IPA and practise it line by line.

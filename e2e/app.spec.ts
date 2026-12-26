@@ -124,6 +124,52 @@ test('which word: a round asks for both words of every pair', async ({ page }) =
   await expect(page.getByText(/right out of/)).toBeHidden()
 })
 
+test('dictation: hear a line, type it, see what was missed', async ({ page }) => {
+  await page.goto('/#/linking-r/dictation')
+  const panel = page.getByRole('region', { name: 'Dictation' })
+  const box = page.getByRole('textbox', { name: 'What you heard' })
+  const clip = () => page.waitForRequest(/\/audio\/erinome\/.*\.mp3/).then((r) => /([\w-]+)\.mp3/.exec(r.url())![1].replaceAll('-', ' '))
+  await expect(page.getByRole('button', { name: 'Show the line' })).toBeDisabled()
+
+  // From the keyboard alone. Clips are named after their line, so the name is the answer.
+  let request = clip()
+  await page.keyboard.press('Enter')
+  let line = await request
+  await expect(page.getByRole('status')).toHaveText('Type what you heard.')
+  await expect(panel.locator('.stage-english, .stage-ipa')).toHaveCount(0)
+  await expect(box).toBeFocused()
+  await page.keyboard.type(line)
+  await page.keyboard.press('Shift+Enter')
+  await expect(box).toHaveValue(line)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Yes, every word.')
+  await expect(panel.locator('.stage-ipa')).toBeVisible()
+  await expect(panel.getByText('1 right out of 1')).toBeVisible()
+
+  request = clip()
+  await page.keyboard.press('Enter')
+  line = await request
+  await expect(panel.getByText('2 of 14', { exact: true })).toBeVisible()
+  await expect(box).toBeFocused()
+  await expect(box).toHaveValue('')
+  await expect(page.getByRole('status')).toHaveText('Type what you heard.')
+  await page.keyboard.type(line.split(' ').slice(1).join(' ') + ' banana')
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(panel.locator('.is-missed')).toHaveCount(1)
+  await expect(panel.locator('.dictation-typed s')).toHaveText('banana')
+  await expect(panel.getByText('1 right out of 2')).toBeVisible()
+
+  // Giving up shows the line; the last one is followed by a new round.
+  for (let n = 3; n <= 14; n++) {
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Show the line' }).click()
+    await expect(page.getByRole('status')).toHaveText('Here it is.')
+  }
+  await page.getByRole('button', { name: 'New round' }).click()
+  await expect(panel.getByText('1 of 14', { exact: true })).toBeVisible()
+  await expect(panel.getByText(/right out of/)).toBeHidden()
+})
+
 test('the voice is always the one picked', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear())
   await page.goto('/#/pool-pull/pairs')
@@ -221,11 +267,18 @@ for (const theme of ['paper', 'solarized-dark']) {
     await page.addInitScript((theme) => localStorage.setItem('shadowing:settings', JSON.stringify({ theme })), theme)
     await page.goto('/')
     expect(await violations(page)).toEqual([])
-    for (const address of ['cot-caught/sentences', 'cot-caught/quiz', 'linking-r/phrases']) {
+    for (const address of ['cot-caught/sentences', 'cot-caught/quiz', 'linking-r/phrases', 'linking-r/dictation']) {
       await page.goto(`/#/${address}`)
       await expect(page.locator('.theme-page')).toBeVisible()
       expect(await violations(page), address).toEqual([])
     }
+    // The page is on dictation now: check its answer too.
+    await page.getByRole('button', { name: 'Play the line' }).click()
+    await page.getByRole('textbox').fill('banana')
+    await page.getByRole('button', { name: 'Check' }).click()
+    await expect(page.locator('.dictation-typed')).toBeVisible()
+    expect(await violations(page), 'answer').toEqual([])
+    await page.locator('body').press('Escape')
     await page.keyboard.press(',')
     await page.locator('.drawer').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     expect(await violations(page)).toEqual([])
@@ -234,7 +287,7 @@ for (const theme of ['paper', 'solarized-dark']) {
 
 test('nothing sticks out sideways on a phone, in any tab', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 })
-  for (const address of ['', 'al/sentences', 'cot-caught/pairs', 'cot-caught/twisters', 'cot-caught/quiz', 'changing-sounds/sentences', 'intrusive-r/phrases']) {
+  for (const address of ['', 'al/sentences', 'cot-caught/pairs', 'cot-caught/twisters', 'cot-caught/quiz', 'al/dictation', 'changing-sounds/sentences', 'intrusive-r/phrases']) {
     await page.goto(`/#/${address}`)
     await expect(page.getByRole('main')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(360)
