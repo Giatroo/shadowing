@@ -9,10 +9,10 @@ const open = async (page: Page, address: string) => {
 }
 const violations = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)
 
-test('home shows every theme, with stubs for the ones to come', async ({ page }) => {
+test('home shows every theme, all of them ready', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('listitem')).toHaveCount(31)
-  await expect(page.getByText('Soon', { exact: true })).toHaveCount(16)
+  await expect(page.getByText('Soon', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Connected speech' }).click()
   await expect(page.getByRole('listitem')).toHaveCount(6)
   await expect(page.getByRole('heading', { name: 'Your sounds' })).toBeHidden()
