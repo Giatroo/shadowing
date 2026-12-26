@@ -4,7 +4,7 @@ A quiet website to practise British pronunciation: pick a sound, hear a line,
 say it, and compare. Everything runs in the browser, with no server and no
 accounts. Live at <https://giatroo.github.io/shadowing/>.
 
-- 31 themes in five groups; 15 are ready, the rest show as "Soon".
+- 31 themes in five groups; all of them ready.
 - Words, phrases, sentences and tongue twisters, each with its IPA and the
   letters and symbols to notice in colour.
 - Repeat after the voice or speak along with it, at 0.5× to 1.25×.

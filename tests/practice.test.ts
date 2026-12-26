@@ -11,9 +11,8 @@ describe('routes', () => {
     expect(parseRoute('')).toBeNull()
   })
 
-  it('falls back for unknown themes, themes to come, and unknown tabs', () => {
+  it('falls back for unknown themes and unknown tabs', () => {
     expect(parseRoute('#/nonsense/words')).toBeNull()
-    expect(parseRoute('#/schwa/sentences')).toBeNull()
     expect(parseRoute('#/pool-pull/nonsense')).toEqual({ theme: 'pool-pull', tab: 'sentences' })
     expect(parseRoute('#/linking-r')).toEqual({ theme: 'linking-r', tab: 'phrases' })
   })

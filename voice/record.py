@@ -79,7 +79,7 @@ def judge(line, voice, speech, hear, frame):
         faults.append(f"pause {pause:.2f} s")
         bad += 0.5
     if single:
-        found = re.search("[ɑɔiuɜ]ː|[ɒʌʊɪæe]", line["ipa"])
+        found = re.search("[ɑɔiuɜ]ː|[eaəɪ][ɪʊə]|[ɒʌʊɪæe]", line["ipa"])
         sound = vowel(speech, voice == "erinome")
         if found and sound:
             f1, f2, seconds = sound
@@ -89,7 +89,7 @@ def judge(line, voice, speech, hear, frame):
                 if off > 0.45:
                     faults.append(f"{found[0]} at {f1:.0f}/{f2:.0f} Hz")
             # Long vowels long and short ones short, so that the pairs differ in that too.
-            bad += (-0.4 if "ː" in found[0] else 0.4) * min(seconds, 0.4)
+            bad += (-0.4 if len(found[0]) == 2 else 0.4) * min(seconds, 0.4)
     return bad, faults
 
 
