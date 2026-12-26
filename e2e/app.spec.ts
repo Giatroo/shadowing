@@ -240,3 +240,18 @@ test('nothing sticks out sideways on a phone, in any tab', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(360)
   }
 })
+
+test('settings keep a link to the projects homepage in view at the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Settings' })
+  await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  const home = drawer.getByRole('link', { name: 'All projects' })
+  await expect(home).toHaveAttribute('href', 'https://giatroo.github.io/')
+  const gap = () => home.evaluate((el) => Math.round(window.innerHeight - el.getBoundingClientRect().bottom))
+  expect(await gap()).toBe(0)
+  await drawer.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  expect(await gap()).toBe(0)
+  await expect(drawer.getByRole('button', { name: 'Reset all settings' })).toBeInViewport({ ratio: 1 })
+})

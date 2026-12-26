@@ -5,7 +5,7 @@ import { VOICES } from '../voices.ts'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
 import { Segmented } from './Segmented.tsx'
 import { SettingsSection } from './SettingsSection.tsx'
-import { CloseIcon } from './icons.tsx'
+import { CloseIcon, HomeIcon } from './icons.tsx'
 import { ThemePicker } from './ThemePicker.tsx'
 import { FontSettings } from './FontSettings.tsx'
 import { SpeedSlider } from './SpeedSlider.tsx'
@@ -82,6 +82,11 @@ export function SettingsDrawer({ settings, onChange, onClose }: Props) {
             Reset all settings
           </button>
         </div>
+
+        <a className="drawer-home" href="https://giatroo.github.io/">
+          <HomeIcon />
+          All projects
+        </a>
       </div>
       {confirming && (
         <ConfirmDialog
