@@ -1,6 +1,6 @@
 """Google's voices, reading our IPA. Needs only Python and ffmpeg, so it can run wherever the key is.
 
-google.py plan <jobs.json> [--takes 3] [--only clip-id ...]    write the requests for voice/lines.json
+google.py plan <jobs.json> [--only clip-id ...]    write the requests for voice/lines.json
 google.py fetch <jobs.json> <out folder>                       send them, one FLAC per take; skips those already there
 
 The key is read from GOOGLE_API_KEY if set; in our cloud environment the network adds it by itself.
@@ -79,14 +79,26 @@ def job(name, voice, source, rate=1):
     }
 
 
-def plan(lines, takes, only=None):
-    return [
-        job(f"{voice}/{line['clip']}/{take}", voice, request(line["text"], line["ipa"]))
-        for line in lines
-        if "parts" not in line and (not only or line["clip"] in only)
-        for voice in VOICES
-        for take in range(1, takes + 1)
-    ]
+#: Speeds of the takes. The same request often gives the same take, and a small change of speed gives a new one.
+SENTENCE_TAKES = (1, 1, 0.97, 1.03)
+WORD_TAKES = (1, 1, 0.95, 0.95, 0.9, 0.9, 0.85, 1.05)
+
+
+def plan(lines, only=None):
+    """Several takes of each line; record.py keeps the best."""
+    jobs = []
+    for line in lines:
+        if "parts" in line or (only and line["clip"] not in only):
+            continue
+        word = line["clip"].startswith("word-")
+        for voice in VOICES:
+            for n, rate in enumerate(WORD_TAKES if word else SENTENCE_TAKES, 1):
+                jobs.append(job(f"{voice}/{line['clip']}/{n}", voice, request(line["text"], line["ipa"]), rate))
+            if word and re.search("ɒ|ɔː", line["ipa"]):
+                # Left to itself, Google rounds /ɔː/ a little more. None of these words can be read two ways.
+                for n in (1, 2):
+                    jobs.append(job(f"{voice}/{line['clip']}/plain{n}", voice, {"text": line["text"]}))
+    return jobs
 
 
 def fetch(job, out):
@@ -119,12 +131,11 @@ if __name__ == "__main__":
     parser.add_argument("what", choices=["plan", "fetch"])
     parser.add_argument("jobs")
     parser.add_argument("out", nargs="?")
-    parser.add_argument("--takes", type=int, default=3)
     parser.add_argument("--only", nargs="*")
     args = parser.parse_args()
     if args.what == "plan":
         lines = json.loads((Path(__file__).parent / "lines.json").read_text())
-        jobs = plan(lines, args.takes, args.only)
+        jobs = plan(lines, args.only)
         Path(args.jobs).write_text(json.dumps(jobs, ensure_ascii=False))
         print(len(jobs), "requests,", sum(len(j["body"]["input"]["text"]) for j in jobs), "characters")
     else:
