@@ -1,7 +1,27 @@
 # Making the recordings
 
-`record.py` turns the IPA of every line into an MP3 per voice, checks it, and
-tries again with other settings when a check fails.
+The voices are Google's `en-GB-Chirp3-HD-Erinome` and `en-GB-Chirp3-HD-Algenib`.
+They read our IPA. Everything is recorded once, so the site needs no key.
+
+`google.py` asks for several takes of each line. `record.py` picks the best
+take, trims it, sets its loudness and finds when each word starts.
+
+## After changing a line
+
+```sh
+npx tsx scripts/export-lines.ts                                    # writes voice/lines.json
+python3 voice/google.py plan jobs.json --only the-clip another-clip # leave --only out for all
+python3 voice/google.py fetch jobs.json takes                      # needs the key, see below
+.venv/bin/python voice/record.py takes                             # makes only what is new or changed
+.venv/bin/python voice/record.py --index                           # joins the pairs, writes src/content/clips.json
+```
+
+Several copies of `record.py` can share the work: `--part 0/3`, `--part 1/3`,
+`--part 2/3`. To choose again from new takes of a line that did not change, add
+`--force`.
+
+`fetch` needs only Python and `ffmpeg`, so it can run on another machine. It
+reads the Google Cloud key from `GOOGLE_API_KEY`. Never commit a key.
 
 ## Set up once
 
@@ -18,34 +38,18 @@ Put these in `voice/models/` (not in git):
 | `gb_gold.json` | [Misaki](https://github.com/hexgrad/misaki/tree/main/misaki/data) |
 | `whisper/small.en-{encoder,decoder}.int8.onnx`, `whisper/small.en-tokens.txt` | `sherpa-onnx-whisper-small.en` from the [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) |
 
-`ffmpeg` must be installed.
-
-## After changing a line
-
-```sh
-npx tsx scripts/export-lines.ts          # writes voice/lines.json
-.venv/bin/python voice/record.py         # makes only what is new or changed
-.venv/bin/python voice/record.py --index # joins the pairs, writes src/content/clips.json
-```
-
-Several copies can share the work: `--part 0/3`, `--part 1/3`, `--part 2/3`.
-
 ## How it stays true to the IPA
 
-- `convert.py` writes the IPA in Kokoro's symbols. Words tied with ‿ run
-  together, so linked speech has no gaps.
-- `speak.py` limits how long sounds last. Left alone, Kokoro stretches the last
-  sound of a line (look became "looker") and swallows a /t/ before a consonant.
-  `patch_model.py` adds those limits, and timings, to the model.
-- `vowels.py` makes /ɔː/ and /ɒ/ rounder and further apart. Kokoro says them
-  almost alike, with the lips spread; it moves their first two resonances to
-  where they usually lie in Southern British speech.
-- `record.py` says a single word after "Say it:" and cuts it out, because
-  Kokoro adds a syllable to a word on its own ("beenin" for bean). A pair is
-  its two words' recordings, joined.
-- `check.py` looks for pauses, sounds after the end and missing final
-  consonants, and compares what speech recognition hears with the IPA.
+- `google.py` sends a pronunciation for every word. Words tied with ‿ go in as
+  one phrase, so linked speech has no gaps. Google refuses some of our symbols;
+  `symbols()` writes them its way.
+- `record.py` compares what speech recognition hears with the IPA (`check.py`)
+  and looks for pauses. For single words it also measures the vowel (`meas.py`),
+  so that pairs such as not and nought are as far apart as the takes allow.
+- `align.py` finds the word starts, for highlighting. Google gives no timings,
+  but Kokoro does, so Kokoro reads the same IPA and serves as a ruler. Nobody
+  hears it.
 
-What still fails after all tries is listed under `faults` in `voice/reports/`.
-Speech recognition also mishears good recordings, so a fault means "worth a
-listen", not "wrong". The app always plays the voice that was picked.
+What is still wrong with the best take is listed under `faults` in
+`voice/reports/`. Speech recognition also mishears good recordings, so a fault
+means "worth a listen", not "wrong".

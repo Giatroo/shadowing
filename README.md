@@ -35,9 +35,8 @@ IPA is in the traditional (Gimson) British notation: /e/, /eə/, /r/, /əʊ/.
 
 ## Voices
 
-The recordings in `public/audio` were made with
-[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), voices
-`bf_emma` and `bm_fable`, straight from the IPA on the page.
+The recordings in `public/audio` were made once with Google Cloud Text-to-Speech,
+voices Erinome and Algenib (Chirp 3 HD), from the IPA on the page.
 
 ## Licence
 

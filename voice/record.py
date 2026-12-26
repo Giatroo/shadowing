@@ -1,11 +1,12 @@
-"""Makes the recordings in public/audio from voice/lines.json, checks each one, and retries the ones that fail.
+"""Makes the recordings in public/audio from Google's takes: picks the best take of each line, trims and levels it.
 
-record.py [--part 0/4] [--only clip-id ...] [--force]     make recordings (skips those already made from the same IPA)
-record.py --index                                         join the word pairs, and write src/content/clips.json
+record.py <folder of takes> [--part 0/4] [--only clip-id ...] [--force]     skips lines already made from the same IPA
+record.py --index                                                           join the pairs, write src/content/clips.json
 """
 
 import argparse
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -14,176 +15,143 @@ import numpy as np
 ROOT = Path(__file__).parent.parent
 REPORTS = Path(__file__).parent / "reports"
 AUDIO = ROOT / "public" / "audio"
-VOICES = {"emma": "bf_emma", "fable": "bm_fable"}
-#: In the styles for short texts Fable's /iː/ glides in from /e/ ("laive" for leave); in this one it does not.
-#: Only its timbre is used: its timing puts a stray sound before a short text.
-CALM = 300
-#: speed, timbre and rhythm (see kt.py), run vowels together, least length of long vowels in 25 ms frames
-TRIES = [
-    (1, CALM, None, False, 0),
-    (1, CALM, None, True, 0),
-    (1, CALM, None, False, 5),
-    (0.9, CALM, None, False, 6),
-    (1, CALM, 45, False, 0),
-    (1.07, CALM, 45, True, 0),
-    (0.95, CALM, None, False, 0),
-    (1.04, 200, None, False, 5),
-    (0.92, 400, 60, False, 0),
-    (0.85, CALM, None, False, 0),
-]
-#: Single words: long vowels are held, so that they differ from short ones in length too.
-WORD_TRIES = [
-    *[(1, CALM, None, False, 8)] * 3,
-    *[(0.92, CALM, None, False, 8)] * 3,
-    *[(1, 200, 60, False, 8)] * 3,
-    *[(0.95, 400, 40, False, 9)] * 3,
-]
-#: Kokoro says a word on its own badly: "beenin" for bean, "hurt to" for hut. So a single word is said after one
-#: of these, with a pause between, and cut out in the pause. They end in stops, which leave no voice in the pause.
-LEADS = ["seɪ ɪt: ", "rɪˈpiːt: ", "ðə wɜːd: "]
-#: the pause, in 25 ms frames
-PAUSE = (10, 16)
-#: silence between the words of a pair, in samples, besides what the words have at their ends
-PAIR_GAP = int(0.2 * 24000)
+RATE = 24000
+#: our voices, and the Kokoro voice whose timings are the ruler for each
+VOICES = {"erinome": "bf_emma", "algenib": "bm_fable"}
+#: For single words with /ɔː/ or /ɒ/: the resonances of a clear one, taken from the voice's own better takes.
+CLEAR = {
+    "erinome": {"ɔː": (510, 880), "ɒ": (800, 1120)},
+    "algenib": {"ɔː": (430, 690), "ɒ": (530, 950)},
+}
+#: silence between the words of a pair, in seconds
+PAIR_GAP = 0.3
+#: longest quiet inside a line that has no comma, in seconds
+PAUSE = 0.18
 
 
-def tries(line, single):
-    """The settings to try in turn, each with the lead to say first, if any."""
-    if single:
-        return [(*t, LEADS[n % len(LEADS)]) for n, t in enumerate(WORD_TRIES)]
-    plain = [(*t, None) for t in TRIES]
-    if line["ipa"].count(" ") > 3:
-        return plain
-    # Short phrases have the same trouble as single words, only less often ("it's an apple" for an apple).
-    return plain[:3] + [(1, CALM, None, joined, 0, lead) for joined in (False, True) for lead in LEADS] + plain[3:]
+def read(path):
+    command = ["ffmpeg", "-v", "error", "-i", str(path), *f"-f f32le -ar {RATE} -ac 1 -".split()]
+    return np.frombuffer(subprocess.run(command, capture_output=True, check=True).stdout, "<f4").copy()
 
 
-def after_lead(limit, p):
-    """The limits, with a real pause after the lead."""
-    colon = p.index(":")
-    return lambda i, c: PAUSE if i == colon else limit(i, c)
+def finish(speech):
+    """Fades, the same loudness for every clip, and a little silence around it."""
+    speech = speech - speech.mean()
+    size = 480
+    power = np.array([(speech[i : i + size] ** 2).mean() for i in range(0, len(speech) - size, size)])
+    active = np.sqrt(power[power > power.max() * 0.01].mean())
+    gain = min(0.1 / active, 0.84 / abs(speech).max())
+    speech = speech * gain
+    speech[:240] *= np.linspace(0, 1, 240)
+    speech[-1200:] *= np.cos(np.linspace(0, np.pi / 2, 1200)) ** 2
+    return np.concatenate([np.zeros(int(0.06 * RATE)), speech, np.zeros(int(0.2 * RATE))]).astype("float32")
 
 
-def without_lead(a, al, p):
-    """Cuts the lead off, in the quietest place before the word -> audio, timings, phonemes, faults"""
-    first = p.index(":") + 2
+def longest_quiet(speech):
     step = 240
-    said = al[first][1]
-    spot = min(range(said - 5000, said, step), key=lambda i: (a[i : i + step] ** 2).mean())
-    quiet = 10 * np.log10((a[spot : spot + step] ** 2).mean() / max((a[said:] ** 2).mean(), 1e-9) + 1e-9)
-    bad = [] if quiet < -14 else ["no pause before the word"]
-    word = a[spot:].copy()
-    fade = 480
-    word[:fade] *= np.linspace(0, 1, fade) ** 2
-    return word, [(c, max(0, x - spot), y - spot) for c, x, y in al[first:]], p[first:], bad
+    level = np.array([10 * np.log10((speech[i : i + step] ** 2).mean() + 1e-10) for i in range(0, len(speech), step)])
+    run = most = 0
+    for quiet in level < level.max() - 35:
+        run = run + 1 if quiet else 0
+        most = max(most, run)
+    return most * step / RATE
 
 
-def carrier(k, voice):
-    """The voice saying "The word is", to put before a single word when checking it: the recogniser needs a sentence."""
+def judge(line, voice, speech, hear, frame):
+    """-> how bad a take is (0 is perfect), what is wrong with it"""
+    from check import heard
     from convert import assemble, kokoro
-    from speak import finish, limits
+    from meas import vowel
 
-    p, _ = assemble(kokoro("ðə wɜːd ɪz."))
-    a, al = k.run(p, VOICES[voice], 1, CALM, limits(p))
-    return finish(a, al, p)[0]
-
-
-def make(k, hear, line, voice, say=None):
-    """The first try without faults, or the one with the fewest. `say` marks a single word: see carrier."""
-    from check import faults, heard, stray_start
-    from convert import assemble, kokoro
-    from speak import finish, limits
-    from vowels import lag, reshape, vowel_faults
-
-    name = VOICES[voice]
-    best = None
-    for n, (speed, timbre, rhythm, joined, long, lead) in enumerate(tries(line, say is not None)):
-        cut = []
-        if lead is None:
-            p, at = assemble(kokoro(line["ipa"]), joined)
-            a, al = k.run(p, name, speed, timbre, limits(p, long), rhythm)
-        else:
-            whole, at = assemble(kokoro(lead + line["ipa"]), joined)
-            a, al = k.run(whole, name, speed, timbre, after_lead(limits(whole, long), whole), rhythm)
-            a, al, p, cut = without_lead(a, al, whole)
-            words = at[len(lead.split()) :]
-            at = [i - words[0] for i in words]
-        a = reshape(a, al, p, name)
-        clip, off = finish(a, al, p)
-        bad = cut + faults(a, al, p, name[1] == "f") + stray_start(clip, p)
-        if say is None:
-            text = hear(clip, 24000)
-            far = heard(p, text, line["text"])
-        else:
-            bad += vowel_faults(a, al, p, name)
-            text = hear(np.concatenate([say, clip]), 24000)
-            far = heard("ðə wˈɜːd ɪz " + p, text, "The word is " + line["text"])
-        if far > 0.1:
-            bad.append(f'heard "{text}"')
-        if best is None or len(bad) < len(best[1]):
-            late = lag(a, al)
-            starts = [round(max(0, (al[i][1] - off) / 24000 - late), 2) for i in at]
-            best = (clip, bad, {"seconds": round(len(clip) / 24000, 2), "words": starts, "try": n + 1})
-        if not bad:
-            break
-    return best
+    p, _ = assemble(kokoro(line["ipa"]))
+    text = hear(speech, RATE)
+    far = heard(p, text, line["text"])
+    single = line["clip"].startswith("word-")
+    if single and far > 0.1:
+        # A word on its own is hard to recognise. It gets a second chance after "The word is".
+        again = hear(np.concatenate([frame, np.zeros(2400), speech]), RATE)
+        near = heard("ðə wˈɜːd ɪz " + p, again, "The word is " + line["text"])
+        if near < 0.1:
+            far = near
+    faults = [f'heard "{text}"'] if far > 0.1 else []
+    bad = min(far, 1)
+    if "," not in line["ipa"] and (pause := longest_quiet(speech)) > PAUSE:
+        faults.append(f"pause {pause:.2f} s")
+        bad += 0.5
+    if single:
+        found = re.search("[ɑɔiuɜ]ː|[ɒʌʊɪæe]", line["ipa"])
+        sound = vowel(speech, voice == "erinome")
+        if found and sound:
+            f1, f2, seconds = sound
+            if goal := CLEAR[voice].get(found[0]):
+                off = abs(f1 / goal[0] - 1) + abs(f2 / goal[1] - 1)
+                bad += off
+                if off > 0.45:
+                    faults.append(f"{found[0]} at {f1:.0f}/{f2:.0f} Hz")
+            # Long vowels long and short ones short, so that the pairs differ in that too.
+            bad += (-0.4 if "ː" in found[0] else 0.4) * min(seconds, 0.4)
+    return bad, faults
 
 
-def save(line, voice, clip, bad, info):
+def save(line, voice, clip, info):
     out = AUDIO / voice / (line["clip"] + ".mp3")
     report = REPORTS / voice / (line["clip"] + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     report.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        [*"ffmpeg -y -loglevel error -f f32le -ar 24000 -ac 1 -i - -b:a 64k".split(), str(out)],
+        [*f"ffmpeg -y -v error -f f32le -ar {RATE} -ac 1 -i - -b:a 64k".split(), str(out)],
         input=clip.astype("<f4").tobytes(),
         check=True,
     )
-    report.write_text(json.dumps({"ipa": line["ipa"], **info, "faults": bad}, ensure_ascii=False) + "\n")
-
-
-def load(voice, name):
-    raw = subprocess.run(
-        [
-            *"ffmpeg -loglevel error -i".split(),
-            str(AUDIO / voice / f"{name}.mp3"),
-            *"-f f32le -ar 24000 -ac 1 -".split(),
-        ],
-        capture_output=True,
-        check=True,
-    ).stdout
-    return np.frombuffer(raw, "<f4"), json.loads((REPORTS / voice / f"{name}.json").read_text())
-
-
-def join_pair(line, voice):
-    """A pair is its two words' own recordings, one after the other."""
-    (a, first), (b, second) = (load(voice, name) for name in line["parts"])
-    clip = np.concatenate([a, np.zeros(PAIR_GAP, "float32"), b])
-    starts = [first["words"][0], round((len(a) + PAIR_GAP) / 24000 + second["words"][0], 2)]
-    info = {"seconds": round(len(clip) / 24000, 2), "words": starts}
-    save(line, voice, clip, first["faults"] + second["faults"], info)
+    report.write_text(json.dumps({"ipa": line["ipa"], **info}, ensure_ascii=False) + "\n")
 
 
 def record(args):
+    from align import speech, starts
     from asr import hear
     from kt import K
 
     lines = json.loads((Path(__file__).parent / "lines.json").read_text())
     a, b = map(int, args.part.split("/"))
-    k = K(threads=1)
-    say = {voice: carrier(k, voice) for voice in VOICES}
+    ruler = K(threads=1)
+    frame = {voice: speech(ruler.run("ðə wˈɜːd ɪz", kokoro)[0])[0] for voice, kokoro in VOICES.items()}
     for line in [line for line in lines if "parts" not in line][a::b]:
-        for voice in VOICES:
-            report = REPORTS / voice / (line["clip"] + ".json")
+        for voice, kokoro in VOICES.items():
             if args.only and line["clip"] not in args.only:
                 continue
-            old = json.loads(report.read_text()) if report.exists() else None
-            if old and not args.force and old["ipa"] == line["ipa"] and not (args.retry and old["faults"]):
+            report = REPORTS / voice / (line["clip"] + ".json")
+            if report.exists() and not args.force and json.loads(report.read_text())["ipa"] == line["ipa"]:
                 continue
-            clip, bad, info = make(k, hear, line, voice, say[voice] if line["clip"].startswith("word-") else None)
-            save(line, voice, clip, bad, info)
-            if bad:
-                print(voice, "|", line["text"], "|", line["ipa"], "|", bad, flush=True)
+            takes = {
+                f.stem: speech(read(f), line["ipa"])[0]
+                for f in sorted((Path(args.takes) / voice / line["clip"]).glob("*.flac"))
+            }
+            if not takes:
+                print("no takes:", voice, line["clip"])
+                continue
+            scores = {name: judge(line, voice, take, hear, frame[voice]) for name, take in takes.items()}
+            best = min(scores, key=lambda name: (len(scores[name][1]) > 0, scores[name][0]))
+            clip = finish(takes[best])
+            words = starts(ruler, kokoro, line["ipa"], clip)
+            info = {"seconds": round(len(clip) / RATE, 2), "words": words, "take": best, "faults": scores[best][1]}
+            save(line, voice, clip, info)
+            if scores[best][1]:
+                print(voice, "|", line["text"], "|", line["ipa"], "|", scores[best][1], flush=True)
+
+
+def join_pair(line, voice):
+    """A pair is its two words' own recordings, one after the other."""
+    (a, first), (b, second) = (
+        (read(AUDIO / voice / f"{name}.mp3"), json.loads((REPORTS / voice / f"{name}.json").read_text()))
+        for name in line["parts"]
+    )
+    clip = np.concatenate([a, np.zeros(int(PAIR_GAP * RATE), "float32"), b])
+    info = {
+        "seconds": round(len(clip) / RATE, 2),
+        "words": [first["words"][0], round(len(a) / RATE + PAIR_GAP + second["words"][0], 2)],
+        "faults": first["faults"] + second["faults"],
+    }
+    save(line, voice, clip, info)
 
 
 def index():
@@ -205,17 +173,19 @@ def index():
     )
     keep = {line["clip"] for line in lines}
     for f in [*AUDIO.glob("*/*.mp3"), *REPORTS.glob("*/*.json")]:
-        if f.stem not in keep:
+        if f.stem not in keep or f.parent.name not in VOICES:
             print("unused:", f.relative_to(ROOT))
-    print(len(out) * len(VOICES), "recordings,", flagged, "flagged")
+    print(len(out) * len(VOICES), "recordings,", flagged, "with a fault")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
+    p.add_argument("takes", nargs="?")
     p.add_argument("--part", default="0/1")
     p.add_argument("--only", nargs="*")
     p.add_argument("--force", action="store_true")
-    p.add_argument("--retry", action="store_true", help="make the flagged recordings again")
     p.add_argument("--index", action="store_true")
     args = p.parse_args()
+    if not args.index and not args.takes:
+        p.error("give the folder with the takes, or --index")
     index() if args.index else record(args)
