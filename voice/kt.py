@@ -14,8 +14,12 @@ class K:
         s.s = rt.InferenceSession(str(home / "timed.onnx"), o, providers=["CPUExecutionProvider"])
         s.v = np.load(home / "voices-v1.0.bin")
 
-    def run(s, p, voice, speed=1.0, row=None, limits=None):
-        """-> audio (24 kHz), [(phoneme,start,end)] in samples. limits(i,ph)->(lo,hi) frames"""
+    def run(s, p, voice, speed=1.0, timbre=None, limits=None, rhythm=None):
+        """-> audio (24 kHz), [(phoneme,start,end)] in samples. limits(i,ph)->(lo,hi) frames
+
+        Kokoro has a style for each length of text. Its first half shapes the sound and its second half the timing;
+        `timbre` and `rhythm` choose them separately, None meaning the one for this text's own length.
+        """
         assert all(c in VOCAB for c in p), [c for c in p if c not in VOCAB]
         n = len(p)
         lo = np.zeros(n + 2, np.float32)
@@ -25,11 +29,13 @@ class K:
                 r = limits(i, c)
                 if r:
                     lo[i + 1], hi[i + 1] = r
+        styles = s.v[voice].reshape(-1, 256)
+        style = [styles[n - 1 if timbre is None else timbre][:128], styles[n - 1 if rhythm is None else rhythm][128:]]
         a, d = s.s.run(
             None,
             {
                 "tokens": np.array([[0, *[VOCAB[c] for c in p], 0]], dtype=np.int64),
-                "style": s.v[voice][n - 1 if row is None else row].reshape(1, -1).astype(np.float32),
+                "style": np.concatenate(style).reshape(1, -1).astype(np.float32),
                 "speed": np.array([speed], np.float32),
                 "lo": lo,
                 "hi": hi,

@@ -68,10 +68,7 @@ export function SettingsDrawer({ settings, onChange, onClose }: Props) {
         {section('speed', 'Speed', <SpeedSlider rate={settings.rate} onChange={(rate) => onChange({ rate })} />)}
 
         {section('voice', 'Voice', (
-          <>
-            <Segmented className="is-wide" label="Voice" options={VOICES} value={settings.voice} onChange={(voice) => onChange({ voice })} />
-            <p className="setting-note">Where a recording is not clear enough in one voice, you hear the other. The name is shown above each line.</p>
-          </>
+          <Segmented className="is-wide" label="Voice" options={VOICES} value={settings.voice} onChange={(voice) => onChange({ voice })} />
         ))}
 
         {section('theme', 'Theme', <ThemePicker value={settings.theme} onChange={(theme) => onChange({ theme })} />)}

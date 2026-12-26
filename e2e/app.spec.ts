@@ -101,18 +101,56 @@ test('says so when a recording does not load', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Listen')
 })
 
-test('which word: hear, pick, see the answer, next', async ({ page }) => {
+test('which word: a round asks for both words of every pair', async ({ page }) => {
   await page.goto('/#/pool-pull/quiz')
-  await expect(page.getByRole('button', { name: /^pool/ })).toBeDisabled()
-  const request = page.waitForRequest(/say-pu?o?o?ll?\.mp3/)
+  await expect(page.locator('.quiz-words button').first()).toBeDisabled()
+  const heard = () => page.waitForRequest(/word-[\w-]+\.mp3/).then((r) => /word-([\w-]+)\.mp3/.exec(r.url())![1])
+  let request = heard()
   await page.getByRole('button', { name: 'Play the word' }).click()
-  const said = /say-(\w+)\.mp3/.exec((await request).url())![1]
-  await page.getByRole('button', { name: new RegExp(`^${said}`) }).click()
-  await expect(page.getByRole('status')).toHaveText(`Yes, it was ${said}.`)
-  await expect(page.getByText('1 right out of 1')).toBeVisible()
-  await page.getByRole('button', { name: 'Next pair' }).click()
-  await expect(page.getByText('Pair 2 of 5')).toBeVisible()
-  await expect(page.getByRole('button', { name: /^fool/ })).toBeEnabled()
+  const said: string[] = []
+  for (let n = 1; n <= 10; n++) {
+    const word = await request
+    said.push(word)
+    await expect(page.getByText(`${n} of 10`, { exact: true })).toBeVisible()
+    // "who'd" is word-whod
+    const names = await page.locator('.quiz-word').allTextContents()
+    await page.locator('.quiz-words button').nth(names.findIndex((name) => name.replace(/\W/g, '') === word)).click()
+    await expect(page.getByText(`${n} right out of ${n}`)).toBeVisible()
+    if (n < 10) request = heard()
+    await page.getByRole('button', { name: n === 10 ? 'New round' : 'Next', exact: true }).click()
+  }
+  expect(new Set(said).size).toBe(10)
+  await expect(page.getByText('1 of 10', { exact: true })).toBeVisible()
+  await expect(page.getByText(/right out of/)).toBeHidden()
+})
+
+test('the voice is always the one picked', async ({ page }) => {
+  await page.addInitScript(() => localStorage.clear())
+  await page.goto('/#/pool-pull/pairs')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const request = page.waitForRequest(/fable\/pair-.*\.mp3/)
+  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Fable' }).click()
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click()
+  await request
+  const emma: string[] = []
+  page.on('request', (r) => r.url().includes('/emma/') && emma.push(r.url()))
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  expect(emma).toEqual([])
+})
+
+test('hovering a theme lights up the whole card, and all of it opens the theme', async ({ page }) => {
+  await page.goto('/')
+  const card = page.locator('.card').first()
+  const background = () => card.evaluate((e) => getComputedStyle(e).backgroundColor)
+  const before = await background()
+  await card.hover()
+  await expect.poll(background).not.toBe(before)
+  const lit = await background()
+  await card.locator('.card-pin').hover()
+  expect(await background()).toBe(lit)
+  const box = (await card.boundingBox())!
+  await page.mouse.click(box.x + box.width - 4, box.y + 4)
+  await expect(page).toHaveURL(/#\/.+/)
 })
 
 test('settings change the page, are remembered, and can be reset', async ({ page }) => {
