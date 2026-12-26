@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_FONTS, normaliseFonts, type FontSettings } from './fonts.ts'
 import { DEFAULT_SHORTCUTS, type ShortcutSettings } from './shortcuts.ts'
 import { DEFAULT_THEME } from './themes.ts'
-import type { VoiceId } from './voices.ts'
+import { VOICES, type VoiceId } from './voices.ts'
 
 export type Mode = 'after' | 'along'
 
@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   moveOn: false,
   times: 1,
   rate: 1,
-  voice: 'emma',
+  voice: 'erinome',
   pinned: ['cot-caught', 'pool-pull', 'long-ah'],
   theme: DEFAULT_THEME,
   fonts: DEFAULT_FONTS,
@@ -52,6 +52,9 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 const STORAGE_KEY = 'shadowing:settings'
+
+/** The first voices, and the ones that took their place */
+const VOICE_BEFORE: Record<string, VoiceId> = { emma: 'erinome', fable: 'iapetus' }
 
 const strings = (value: unknown, fallback: string[]): string[] =>
   Array.isArray(value) ? value.filter((v) => typeof v === 'string') : fallback
@@ -62,7 +65,7 @@ function load(): Settings {
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
-      voice: saved.voice === 'fable' ? 'fable' : 'emma',
+      voice: VOICES.find((v) => v.id === (VOICE_BEFORE[saved.voice ?? ''] ?? saved.voice))?.id ?? DEFAULT_SETTINGS.voice,
       pinned: strings(saved.pinned, DEFAULT_SETTINGS.pinned),
       fonts: normaliseFonts(saved.fonts),
       shortcuts: { ...DEFAULT_SHORTCUTS, ...saved.shortcuts, bindings: { ...saved.shortcuts?.bindings } },

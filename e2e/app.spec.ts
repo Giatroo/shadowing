@@ -128,14 +128,21 @@ test('the voice is always the one picked', async ({ page }) => {
   await page.addInitScript(() => localStorage.clear())
   await page.goto('/#/pool-pull/pairs')
   await page.getByRole('button', { name: 'Settings' }).click()
-  const request = page.waitForRequest(/fable\/pair-.*\.mp3/)
-  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Fable' }).click()
+  const request = page.waitForRequest(/iapetus\/pair-.*\.mp3/)
+  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Iapetus' }).click()
   await page.getByRole('button', { name: 'Close settings', exact: true }).click()
   await request
-  const emma: string[] = []
-  page.on('request', (r) => r.url().includes('/emma/') && emma.push(r.url()))
+  const other: string[] = []
+  page.on('request', (r) => r.url().includes('/erinome/') && other.push(r.url()))
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
-  expect(emma).toEqual([])
+  expect(other).toEqual([])
+})
+
+test('someone who had picked one of the first voices gets the one that replaced it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('shadowing:settings', JSON.stringify({ voice: 'fable' })))
+  const request = page.waitForRequest(/iapetus\/.*\.mp3/)
+  await page.goto('/#/pool-pull/pairs')
+  await request
 })
 
 test('hovering a theme lights up the whole card, and all of it opens the theme', async ({ page }) => {
@@ -157,7 +164,7 @@ test('settings change the page, are remembered, and can be reset', async ({ page
   await open(page, 'long-ah/sentences')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('switch', { name: 'Show IPA' }).click()
-  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Fable' }).click()
+  await page.getByRole('group', { name: 'Voice' }).getByRole('button', { name: 'Iapetus' }).click()
   await page.getByRole('spinbutton', { name: 'English text size' }).fill('50')
   await page.getByRole('button', { name: 'Close settings', exact: true }).click()
   await page.reload()
