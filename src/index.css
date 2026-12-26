@@ -135,6 +135,17 @@ a.card-main::after { content: ''; position: absolute; inset: 0; border-radius: 1
 .quiz-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--muted); }
 .quiz-foot .text-button { min-height: 44px; padding: 0 18px; font-size: 15px; }
 
+/* Dictation: the quiz's panel, with a box to type in and then the answer */
+.dictation-form { display: flex; gap: 12px; }
+.dictation-form input { flex: 1; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid var(--muted); border-radius: 10px; background: var(--surface); color: var(--text); font-family: var(--text-font); font-size: 20px; }
+.dictation-form .text-button { min-height: 52px; padding: 0 18px; font-size: 15px; }
+.dictation-answer { display: flex; flex-direction: column; gap: 14px; }
+.dictation-answer p { margin: 0; }
+.dictation-answer .is-missed { text-decoration: underline 3px var(--guess-text); text-underline-offset: 0.2em; }
+.dictation-typed { font-family: var(--text-font); font-size: 18px; }
+.dictation-typed s { color: var(--guess-text); text-decoration-thickness: 2px; }
+.dictation-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--muted); }
+
 .scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.25); }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 100vw); overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border-left: 1px solid var(--rule); box-shadow: -12px 0 32px rgb(0 0 0 / 0.18); }
 /* Drawer enter/exit; DrawerTransition unmounts after the exit (EXIT_MS). */
@@ -255,4 +266,9 @@ a.card-main::after { content: ''; position: absolute; inset: 0; border-radius: 1
   .transport { order: -1; width: 100%; justify-content: space-between; }
   .transport .main-button { flex: 1; max-width: 220px; }
   .quiz { padding: 18px; }
+  .tabs .segmented { flex-wrap: wrap; }
+  .dictation-form { flex-direction: column; }
+  .dictation-form input { flex: none; }
+  /* The hint is about keys that phones don't have. */
+  .dictation-keys { display: none; }
 }

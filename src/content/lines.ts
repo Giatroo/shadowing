@@ -15,7 +15,7 @@ export interface Item {
 }
 
 export type PracticeTab = 'pairs' | 'phrases' | 'sentences' | 'twisters'
-export type Tab = PracticeTab | 'quiz'
+export type Tab = PracticeTab | 'quiz' | 'dictation'
 
 export const THEMES: readonly Theme[] = GROUPS.flatMap((g) => g.themes)
 export const getTheme = (id: string): Theme | undefined => THEMES.find((t) => t.id === id)
@@ -56,6 +56,9 @@ export function itemsOf(theme: Theme, tab: PracticeTab): Item[] {
   return tab === 'pairs' ? (theme.pairs ?? []).map(pairItem) : (theme[tab] ?? []).map(lineItem)
 }
 
+/** Every phrase, sentence and twister, for dictation. */
+export const spokenLines = (theme: Theme): Item[] => (['phrases', 'sentences', 'twisters'] as const).flatMap((tab) => itemsOf(theme, tab))
+
 export const wordClip = (word: Line): string => `word-${clipId(word[0])}`
 
 export const TAB_NAMES: Record<Tab, string> = {
@@ -64,11 +67,12 @@ export const TAB_NAMES: Record<Tab, string> = {
   sentences: 'Sentences',
   twisters: 'Twisters',
   quiz: 'Which word?',
+  dictation: 'Dictation',
 }
 
 export function tabsOf(theme: Theme): Tab[] {
   const tabs = (['pairs', 'phrases', 'sentences', 'twisters'] as const).filter((t) => theme[t]?.length)
-  return theme.pairs?.length ? [...tabs, 'quiz'] : tabs
+  return theme.pairs?.length ? [...tabs, 'quiz', 'dictation'] : [...tabs, 'dictation']
 }
 
 export interface Recording {

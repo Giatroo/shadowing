@@ -1,5 +1,6 @@
 import { getTheme, TAB_NAMES, tabsOf, type Tab } from '../content/lines.ts'
 import type { Settings } from '../settings.ts'
+import { Dictation } from './Dictation.tsx'
 import { Practice } from './Practice.tsx'
 import { Quiz } from './Quiz.tsx'
 import { Segmented } from './Segmented.tsx'
@@ -32,6 +33,8 @@ export function ThemePage({ id, tab, settings, keysOn, onTab, onChange }: Props)
       {/* Keyed, so another tab or theme starts afresh and stops what was playing. */}
       {tab === 'quiz' ? (
         <Quiz key={id} theme={theme} settings={settings} keysOn={keysOn} />
+      ) : tab === 'dictation' ? (
+        <Dictation key={id} theme={theme} settings={settings} keysOn={keysOn} onChange={onChange} />
       ) : (
         <Practice key={`${id}/${tab}`} theme={theme} tab={tab} settings={settings} keysOn={keysOn} onChange={onChange} />
       )}
