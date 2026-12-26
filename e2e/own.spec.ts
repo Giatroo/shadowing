@@ -45,7 +45,7 @@ async function mock(page: Page): Promise<Body[]> {
 }
 
 const withKey = (page: Page) => page.addInitScript(() => localStorage.setItem('to-phonetics:google-key', 'good-key'))
-const box = (page: Page) => page.getByRole('textbox', { name: 'Your text' })
+const box = (page: Page) => page.getByRole('textbox', { name: 'English', exact: true })
 const practise = (page: Page) => page.getByRole('button', { name: 'Practise', exact: true })
 const violations = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)
 

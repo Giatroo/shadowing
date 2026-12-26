@@ -89,9 +89,10 @@ export function OwnText({ settings, keysOn, onChange }: Props) {
         </>
       ) : (
         <div className="own-form">
+          <label htmlFor="own-text">English</label>
           <textarea
+            id="own-text"
             ref={input}
-            aria-label="Your text"
             value={text}
             maxLength={MAX_CHARS}
             placeholder="Type or paste English…"
