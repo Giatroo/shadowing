@@ -7,7 +7,7 @@ export const VOICES: readonly { id: VoiceId; name: string }[] = [
   { id: 'algenib', name: 'Algenib' },
 ]
 
-interface Clip {
+export interface Clip {
   seconds: number
   /** When each IPA word starts, in seconds */
   words: number[]

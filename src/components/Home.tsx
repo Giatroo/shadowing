@@ -67,6 +67,12 @@ export function Home({ pinned, onPin }: Props) {
         <h1>Pick a sound to practise</h1>
         <Segmented label="Show" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
+      <div className="card own-card">
+        <a className="card-main" href={toHash('own')}>
+          <span className="card-name">Your own text</span>
+          <span className="card-examples">Paste any English and practise it line by line</span>
+        </a>
+      </div>
       {groups.filter((g) => g.themes.length).map((g) => (
         <section key={g.name} className="home-group">
           <h2>{g.name}</h2>

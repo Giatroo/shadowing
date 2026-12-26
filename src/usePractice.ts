@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { closeMicrophone, loadRecording, openMicrophone, play, record, setPlaybackRate, wait, type Sound } from './audio.ts'
+import { closeMicrophone, openMicrophone, play, record, setPlaybackRate, SoundError, wait, type Sound } from './audio.ts'
 import type { Item } from './content/lines.ts'
 import type { Settings } from './settings.ts'
+import type { Clip, VoiceId } from './voices.ts'
+
+/** Where the voice comes from: the site's recordings, or Google for the user's own text. Keep it the same between renders. */
+export interface Source {
+  load: (voice: VoiceId, clip: string) => Promise<Sound>
+  /** Length and word starts; `sound` is null until it has loaded. */
+  clip: (voice: VoiceId, clip: string, sound: Sound | null) => Clip
+}
 
 /**
  * What is happening: the voice speaks, it is the user's turn, both speak, or
@@ -13,7 +21,7 @@ export type Phase = 'idle' | 'voice' | 'you' | 'along' | 'backVoice' | 'backYou'
 export const turnSeconds = (clip: number, rate: number): number => Math.max(1.5, (clip / rate) * 1.25 + 0.5)
 
 /** Runs the practice of a list of lines: play, wait or record, compare, repeat, move on. */
-export function usePractice(items: readonly Item[], settings: Settings) {
+export function usePractice(items: readonly Item[], source: Source, settings: Settings) {
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('idle')
   const [seconds, setSeconds] = useState(0)
@@ -32,14 +40,14 @@ export function usePractice(items: readonly Item[], settings: Settings) {
   const [sound, setSound] = useState<{ clip: string; sound: Sound } | null>(null)
   useEffect(() => {
     let current = true
-    loadRecording(voice, items[index].clip).then(
+    source.load(voice, items[index].clip).then(
       (loaded) => current && setSound({ clip: items[index].clip, sound: loaded }),
       () => {}, // Playing it says so.
     )
     return () => {
       current = false
     }
-  }, [voice, items, index])
+  }, [voice, items, index, source])
 
   useEffect(() => () => job.current?.abort(), [])
   useEffect(() => () => {
@@ -62,6 +70,7 @@ export function usePractice(items: readonly Item[], settings: Settings) {
         setProblem(
           error instanceof DOMException && error.name === 'NotAllowedError'
             ? 'The browser held the sound back. Press Play again.'
+            : error instanceof SoundError ? error.message
             : 'This recording did not load. Check your connection and try again.',
         )
       }
@@ -74,7 +83,7 @@ export function usePractice(items: readonly Item[], settings: Settings) {
   }
 
   const sayVoice = async (name: Phase, clip: string, signal: AbortSignal) => {
-    const loaded = await loadRecording(latest.current.voice, clip)
+    const loaded = await source.load(latest.current.voice, clip)
     signal.throwIfAborted()
     setSeconds(0)
     setPhase(name)
@@ -96,7 +105,7 @@ export function usePractice(items: readonly Item[], settings: Settings) {
         if (microphone) await wait(0.4, signal)
         return
       }
-      const { seconds } = await loadRecording(latest.current.voice, clip)
+      const { seconds } = await source.load(latest.current.voice, clip)
       setSeconds(0)
       setPhase('you')
       await wait(turnSeconds(seconds, latest.current.rate), signal, setSeconds)

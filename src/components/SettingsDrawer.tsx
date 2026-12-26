@@ -7,6 +7,7 @@ import { Segmented } from './Segmented.tsx'
 import { SettingsSection } from './SettingsSection.tsx'
 import { CloseIcon } from './icons.tsx'
 import { ThemePicker } from './ThemePicker.tsx'
+import { GoogleKeyField } from './GoogleKeyField.tsx'
 import { FontSettings } from './FontSettings.tsx'
 import { SpeedSlider } from './SpeedSlider.tsx'
 import { ShortcutsSection } from './ShortcutsSection.tsx'
@@ -68,7 +69,10 @@ export function SettingsDrawer({ settings, onChange, onClose }: Props) {
         {section('speed', 'Speed', <SpeedSlider rate={settings.rate} onChange={(rate) => onChange({ rate })} />)}
 
         {section('voice', 'Voice', (
-          <Segmented className="is-wide" label="Voice" options={VOICES} value={settings.voice} onChange={(voice) => onChange({ voice })} />
+          <>
+            <Segmented className="is-wide" label="Voice" options={VOICES} value={settings.voice} onChange={(voice) => onChange({ voice })} />
+            <GoogleKeyField />
+          </>
         ))}
 
         {section('theme', 'Theme', <ThemePicker value={settings.theme} onChange={(theme) => onChange({ theme })} />)}

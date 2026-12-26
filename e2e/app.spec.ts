@@ -193,7 +193,7 @@ test('someone who had picked one of the first voices gets the one that replaced 
 
 test('hovering a theme lights up the whole card, and all of it opens the theme', async ({ page }) => {
   await page.goto('/')
-  const card = page.locator('.card').first()
+  const card = page.locator('.cards .card').first()
   const background = () => card.evaluate((e) => getComputedStyle(e).backgroundColor)
   const before = await background()
   await card.hover()

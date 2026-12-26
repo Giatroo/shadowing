@@ -11,7 +11,10 @@ export interface Segment {
 export interface Item {
   clip: string
   english: Segment[][]
+  /** A word without IPA is empty; only the user's own text has those. */
   ipa: Segment[][]
+  /** Which words can be said in another way, in the user's own text */
+  swaps?: boolean[]
 }
 
 export type PracticeTab = 'pairs' | 'phrases' | 'sentences' | 'twisters'
